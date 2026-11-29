@@ -248,4 +248,4 @@ development.
 - **Human Review Status**: Reviewed and verified. Matt ran the test suite (69 passed) and re-ran the build
   with `--out-dir` outside the repository, which now completes; the outputs went to a temporary folder, so
   `products/` is unchanged.
-- **Git Hash**: [fill in after committing]
+- **Git Hash**: a642dae (PR HamSCI/wsprsonde.hamsci.org#14)

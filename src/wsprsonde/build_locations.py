@@ -115,6 +115,18 @@ def build_rows(stations: list[S.Station]) -> list[dict]:
     return rows
 
 
+def display_path(path: Path) -> str:
+    """Return *path* relative to the repository when it is inside it, else absolute.
+
+    Forward slashes on every OS, so the manifest reads the same wherever it was built.
+    """
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return resolved.as_posix()
+
+
 def write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
     """Write ``rows`` to ``path`` with a fixed column order."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -231,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
             "offset": "wsprdaemon.spots.frequency_mhz",
             "offset_fallback": "wspr.rx",
         },
-        "curated_list": str((args.stations or S.DEFAULT_STATIONS_CSV).relative_to(REPO_ROOT)),
+        "curated_list": display_path(args.stations or S.DEFAULT_STATIONS_CSV),
         "windows": {"activity_days": args.window_days, "offset_days": args.offset_days},
         "thresholds": {
             "active_within_days": S.ACTIVE_WITHIN_DAYS,
@@ -254,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
 
-    print(f"\nwrote {out_csv.relative_to(REPO_ROOT)}")
+    print(f"\nwrote {display_path(out_csv)}")
     for key, value in counts.items():
         print(f"  {key:<20} {value}")
     return 0

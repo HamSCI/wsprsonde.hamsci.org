@@ -232,3 +232,20 @@ development.
   technical note's advisory status, a README line, and the telecon notes. Their tool and review
   status are not recorded here.
 - **Git Hash**: 7e65a2b (PR HamSCI/wsprsonde.hamsci.org#13)
+
+## [2026-11-29 00:12 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Walk through Matt Galligan's implementation plan (HamSCI/wsprsonde.hamsci.org-PRIVATE#6)
+  and set up the prototype locally (milestone M0). Running `build_locations` with `--out-dir` outside the
+  repository crashed after writing its outputs; fix it as a guided first change.
+- **Sections/Files Affected**:
+  - `src/wsprsonde/build_locations.py`: new `display_path()` helper (repository-relative path when inside
+    the repository, absolute otherwise, forward slashes on every OS); used for the manifest's `curated_list`
+    and the final "wrote" message, the two places that called `relative_to(REPO_ROOT)` unconditionally.
+  - `tests/test_build_locations.py` (new): paths inside and outside the repository.
+- **Nature of Contribution**: Diagnosis and code generation. Claude found the cause, wrote the helper and the
+  tests as instructions; Matt typed the changes in.
+- **Human Review Status**: Reviewed and verified. Matt ran the test suite (69 passed) and re-ran the build
+  with `--out-dir` outside the repository, which now completes; the outputs went to a temporary folder, so
+  `products/` is unchanged.
+- **Git Hash**: [fill in after committing]

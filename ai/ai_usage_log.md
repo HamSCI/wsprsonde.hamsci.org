@@ -257,4 +257,4 @@ development.
   site, region or locator on any page, checked against the CSV), `/healthz` with the database
   down, restart idempotency and the migration on a populated database. The code has not been
   reviewed line by line.
-- **Git Hash**: [fill in after committing]
+- **Git Hash**: 675950e (PR HamSCI/wsprsonde.hamsci.org#15)

@@ -1,0 +1,49 @@
+# SPIKE (Flask). Throwaway code for the technology trade study; see SPIKE.md.
+#
+# Meets the deployment contract: web on 127.0.0.1:8000 only, GET /healthz checks the database,
+# configuration from environment variables with development defaults (.env.example), persistent
+# data under ${WSPRSONDE_DATA_DIR:-./data}, migrations run on start.
+#
+#   docker compose up --build        then open http://127.0.0.1:8000/
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-wsprsonde}
+      POSTGRES_USER: ${DATABASE_USER:-wsprsonde}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-dev}
+    volumes:
+      - ${WSPRSONDE_DATA_DIR:-./data}/db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/hamsci/wsprsonde-web:${IMAGE_TAG:-spike-flask}
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    environment:
+      SITE_URL: ${SITE_URL:-http://localhost:8000}
+      SECRET_KEY: ${SECRET_KEY:-dev-only-not-secret}
+      DEBUG: ${DEBUG:-0}
+      LIST_UNCONSENTED_UNITS: ${LIST_UNCONSENTED_UNITS:-0}
+      DATABASE_HOST: db
+      DATABASE_NAME: ${DATABASE_NAME:-wsprsonde}
+      DATABASE_USER: ${DATABASE_USER:-wsprsonde}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-dev}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Map{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <style> #map { height: 26rem; margin: 1rem 0; border: 1px solid var(--line); } </style>
+{% endblock %}
+{% block main %}
+  <h1>Network map</h1>
+  <p class="muted">Each box is the station's Maidenhead grid cell, drawn at the precision the
+     registry holds: the station is somewhere inside it, not at its centre.
+     {% if list_unconsented %}
+     {{ units|length - withheld }} of {{ units|length }} stations are on the map; the other
+     {{ withheld }} are listed below with their location withheld until their hosts agree to it.
+     {% else %}
+     {{ units|length }} station{{ "" if units|length == 1 else "s" }} shown; {{ withheld }} not
+     shown until their hosts agree to be listed.
+     {% endif %}</p>
+  <div id="map" role="img" aria-label="Map of listed WSPRSonde stations"></div>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Callsign</th><th>Site</th><th>Country</th><th>Locator</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for u in units %}
+      {% if u.is_public %}
+      <tr><td><a href="{{ url_for('station', station_id=u.station_id) }}">{{ u.call }}</a></td>
+          <td>{{ u.site_label }}</td><td>{{ u.country }}</td><td>{{ u.grid }}</td>
+          <td>{{ u.record_status }}</td></tr>
+      {% else %}
+      <tr><td>{{ u.call }}</td><td class="muted">withheld</td><td>{{ u.country }}</td>
+          <td class="muted">withheld</td><td>{{ u.record_status }}</td></tr>
+      {% endif %}
+    {% else %}
+      <tr><td colspan="5">No stations are listed yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">Status is the registry's record (deployed, in transit, retired...). Whether a
+     station is actually on the air comes from the monitor, which is not built yet.</p>
+
+  <script>
+    const sites = {{ sites|tojson }};
+    const map = L.map("map", { worldCopyJump: true }).setView([30, -40], 2);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 12,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    const layers = [];
+    for (const s of sites) {
+      const box = L.rectangle(s.bounds, { weight: 2, fillOpacity: 0.25 }).addTo(map);
+      const list = s.units.map(u =>
+        `<a href="/station/${encodeURIComponent(u.station_id)}">${u.call}</a> (${u.status})`).join("<br>");
+      const label = document.createElement("div");
+      label.innerHTML = `<strong></strong> &middot; <code></code><br>${list}`;
+      label.querySelector("strong").textContent = s.label;
+      label.querySelector("code").textContent = s.grid;
+      box.bindPopup(label);
+      layers.push(box);
+    }
+    if (layers.length) map.fitBounds(L.featureGroup(layers).getBounds().pad(2), { maxZoom: 6 });
+  </script>
+{% endblock %}

@@ -278,4 +278,4 @@ development.
   all 23 units, the map draws the 21 with a locator, all 23 station pages return 200 and an
   unknown one 404. The repository's unit tests were not run (pytest not installed) and don't
   cover the web code. Matt has not yet reviewed the diff.
-- **Git Hash**: [fill in after committing]
+- **Git Hash**: 8b40b16 (PR HamSCI/wsprsonde.hamsci.org#15)

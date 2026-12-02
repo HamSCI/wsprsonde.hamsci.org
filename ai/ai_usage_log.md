@@ -258,3 +258,24 @@ development.
   down, restart idempotency and the migration on a populated database. The code has not been
   reviewed line by line.
 - **Git Hash**: 675950e (PR HamSCI/wsprsonde.hamsci.org#15)
+
+## [2026-12-01 22:42 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Publish every unit in the station list on the Flask spike's public pages
+  (map, tables, station pages), following Dr. Frissell's decision on 2026-12-01, given in person
+  to Matt Galligan, that all units may be public, location included.
+- **Sections/Files Affected**:
+  - `web/wsprsonde_web/__init__.py`, `models.py`: consent filter and `is_public` removed; every
+    unit on the map, in both tables and on its station page; map counts units with no locator.
+  - `web/wsprsonde_web/templates/` (`map.html`, `assignments.html`, `base.html`): "withheld"
+    cells and consent wording removed.
+  - `compose.yaml`, `.env.example`: `LIST_UNCONSENTED_UNITS` switch removed.
+  - `SPIKE.md`: description updated; new "Publication decision (2026-12-01)" section.
+    The CSV's `ok_to_list_public` column is unchanged.
+- **Nature of Contribution**: Code edit and documentation. Matt relayed the decision; Claude made
+  the changes.
+- **Human Review Status**: Partially reviewed. Claude tested locally in Docker: both tables list
+  all 23 units, the map draws the 21 with a locator, all 23 station pages return 200 and an
+  unknown one 404. The repository's unit tests were not run (pytest not installed) and don't
+  cover the web code. Matt has not yet reviewed the diff.
+- **Git Hash**: [fill in after committing]

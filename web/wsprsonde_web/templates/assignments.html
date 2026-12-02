@@ -4,26 +4,16 @@
   <h1>Frequency assignments</h1>
   <p class="muted">Offsets are in hertz above the bottom of each band's 200 Hz WSPR window. A
      WSPRSonde transmits at the same offset on every band.
-     {% if list_unconsented %}
-     All {{ units|length }} units in the registry are listed; the site of {{ withheld }} is
-     withheld until their hosts agree to it.
-     {% else %}
-     {{ units|length }} assignment{{ "" if units|length == 1 else "s" }} shown;
-     {{ withheld }} station{{ "" if withheld == 1 else "s" }} not shown until their hosts agree to
-     be listed, so this table is <strong>not</strong> a complete list of channels in use.
-     {% endif %}</p>
+     All {{ units|length }} unit{{ "" if units|length == 1 else "s" }} in the registry are
+     listed.</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>Offset</th><th>Callsign</th><th>Mode</th><th>Site</th><th>Status</th></tr></thead>
     <tbody>
     {% for u in units %}
       <tr><td>{{ u.offset_assigned_hz ~ " Hz" if u.offset_assigned_hz else "none on record" }}</td>
-          {% if u.is_public %}
           <td><a href="{{ url_for('station', station_id=u.station_id) }}">{{ u.call }}</a></td>
           <td>{{ u.mode }}</td><td>{{ u.site_label }}</td>
-          {% else %}
-          <td>{{ u.call }}</td><td>{{ u.mode }}</td><td class="muted">withheld</td>
-          {% endif %}
           <td>{{ u.record_status }}</td></tr>
     {% else %}
       <tr><td colspan="5">No assignments are listed yet.</td></tr>

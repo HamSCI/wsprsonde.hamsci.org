@@ -1,13 +1,10 @@
 """Flask spike. Everything that differs between servers comes from the environment (deployment
 contract rule 4); the defaults are for local development.
 
-Publication consent (R1.6): only units whose consent is "yes" appear on the map, have a station
-page, or (by default) appear in the tables at all, as R5.5 reads ("the consented subset").
-
-``LIST_UNCONSENTED_UNITS=1`` additionally lists every unit in the tables by callsign, mode,
-offset and status, with site, region and locator withheld. That is off unless set, pending
-Dr. Frissell's decision (2026-12-01), so a server that doesn't set it publishes only the
-consented subset.
+Every unit in data/wsprsonde_stations.csv is published on the map, in the tables and on its own
+station page, whatever its ``ok_to_list_public`` value: Dr. Frissell decided on 2026-12-01 that
+all units in the station list may be public (see SPIKE.md). The CSV's ``notes`` column, which
+holds names, is still never loaded.
 """
 import os
 from urllib.parse import urlparse
@@ -39,44 +36,34 @@ def create_app():
     # The servers terminate TLS in nginx in front of the container.
     app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1)
 
-    list_unconsented = os.environ.get("LIST_UNCONSENTED_UNITS", "0") == "1"
-
     db.init_app(app)
     migrate.init_app(app, db)
 
-    def listed_units():
-        """Units for the tables, and how many units are withheld from the map."""
-        units = db.session.scalars(db.select(Unit).order_by(Unit.call, Unit.station_id)).all()
-        withheld = sum(not u.is_public for u in units)
-        if not list_unconsented:
-            units = [u for u in units if u.is_public]
-        return units, withheld
-
-    @app.context_processor
-    def listing_mode():
-        return {"list_unconsented": list_unconsented}
+    def all_units():
+        return db.session.scalars(db.select(Unit).order_by(Unit.call, Unit.station_id)).all()
 
     @app.get("/")
     def network_map():
-        """R7.1: the map (consented units only), one cell per site, with the units at it."""
-        units, withheld = listed_units()
+        """R7.1: the map, one cell per site, with the units at it."""
+        units = all_units()
         sites = {}
         for u in units:
-            if not u.is_public or u.cell is None:
+            if u.cell is None:
                 continue
             site = sites.setdefault(u.grid, {"grid": u.grid, "label": u.site_label,
                                              **u.cell, "units": []})
             site["units"].append({"call": u.call, "station_id": u.station_id,
                                   "status": u.record_status})
+        unmapped = sum(u.cell is None for u in units)
         return render_template("map.html", units=units, sites=list(sites.values()),
-                               withheld=withheld)
+                               unmapped=unmapped)
 
     @app.get("/station/<station_id>")
     def station(station_id):
         """R7.2: one page per unit, linkable from the PSWS instrument pages."""
         unit = db.session.scalar(db.select(Unit).filter_by(station_id=station_id))
-        if unit is None or not unit.is_public:
-            abort(404)  # same answer for "no such unit" and "not consented": reveals nothing
+        if unit is None:
+            abort(404)
         return render_template("station.html", unit=unit)
 
     @app.get("/assignments")
@@ -86,9 +73,7 @@ def create_app():
             # Offsets are stored as text from the CSV; sort numerically, units with none last.
             return (0, int(u.offset_assigned_hz)) if u.offset_assigned_hz.isdigit() else (1, 0)
 
-        units, withheld = listed_units()
-        return render_template("assignments.html", units=sorted(units, key=offset_key),
-                               withheld=withheld)
+        return render_template("assignments.html", units=sorted(all_units(), key=offset_key))
 
     @app.get("/healthz")
     def healthz():

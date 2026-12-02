@@ -37,11 +37,6 @@ class Unit(db.Model):
     ok_to_list_public: Mapped[str] = mapped_column(String(64))
 
     @property
-    def is_public(self):
-        """R1.6 and R5.5: only an explicit "yes" is published; anything else is not."""
-        return self.ok_to_list_public == "yes"
-
-    @property
     def cell(self):
         """The locator's cell as ``{"centre": [lat, lon], "bounds": [[s, w], [n, e]]}``, or None.
 

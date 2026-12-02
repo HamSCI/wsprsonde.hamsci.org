@@ -8,27 +8,28 @@ app so the comparison is like for like.
 ## What the app does
 
 Loads the units in `data/wsprsonde_stations.csv` into PostgreSQL (never the `notes` column,
-which holds names) and serves the public pages of R7. **By default the public pages show only
-units whose publication consent (`ok_to_list_public`) is `yes`** (R1.6, R5.5): as of
-2026-12-01, 3 of 23 units, at 2 sites.
+which holds names) and serves the public pages of R7. **Every unit in the CSV is public**: on
+the map, in both tables, and on its own station page, whatever its `ok_to_list_public` value.
+Dr. Frissell decided this on 2026-12-01, in person with Matt Galligan, after the spike first
+showed only the 3 of 23 units whose consent was `yes` (see "Publication decision" below).
 
 - `GET /`: the network map (R7.1, Leaflet 1.9.4 with OpenStreetMap tiles). Each site is drawn
   as its whole Maidenhead cell, not a point, so the locator's precision is visible (R1.5).
-  Below it, a table of the listed units.
-- `GET /station/<station_id>`: one page per unit (R7.2), consented units only. Any other unit
-  returns 404, the same answer as a unit that doesn't exist.
-- `GET /assignments`: the frequency-assignment table (R7.3), lowest offset first. It says how
-  many stations are withheld, because a table that silently omits channels would mislead
-  someone choosing a free one.
+  Below it, a table of every unit. Units with no locator on record are in the table but not on
+  the map, and the page says how many.
+- `GET /station/<station_id>`: one page per unit (R7.2). An unknown `station_id` returns 404.
+- `GET /assignments`: the frequency-assignment table (R7.3), every unit, lowest offset first.
 - `GET /healthz` returns 200 when PostgreSQL answers, 503 when it doesn't.
 
-**`LIST_UNCONSENTED_UNITS=1`** (off unless set) also lists every other unit in the two tables,
-by callsign, country, mode, offset and status, with site, region and locator withheld. The map
-and station pages are unchanged. That would let R7.3's table show every channel in use, but
-R5.5 says "read-only public access to the consented subset", and the source column is Gwyn
-Griffiths' "OK to list on HamSCI?", which may mean consent to be *listed* at all. **It stays off
-on any server until Dr. Frissell decides** (raised 2026-12-01). Everything it reveals is already
-public in `data/wsprsonde_stations.csv`; publishing it on a HamSCI page is the new step.
+### Publication decision (2026-12-01)
+
+The first version showed only units with `ok_to_list_public` = `yes` (3 of 23), following R5.5
+("read-only public access to the consented subset"), and had a switch, `LIST_UNCONSENTED_UNITS`,
+to list the rest in the tables with their location withheld. That left R7.3's table unable to
+show every channel in use. Matt Galligan asked Dr. Frissell in person on 2026-12-01, who
+decided that all units in the station list may be public, location included. The switch and the
+consent filter were removed. The CSV's `ok_to_list_public` column is unchanged: it still records
+what the G3ZIL metadata says, not this decision.
 
 Status on every page is the registry's `record_status`. Whether a unit is on the air needs the
 monitor (M3) and is not shown.
@@ -73,10 +74,8 @@ containers. The database files stay in `data/db/` (gitignored) until you delete 
 | Files written by hand under `web/`, excluding the generated `migrations/` | 7; 10 with the public pages |
 | Dependencies | Flask 3.1, Flask-SQLAlchemy 3.1 (SQLAlchemy 2.1), Flask-Migrate 4.1 (Alembic 1.20), psycopg 3, gunicorn |
 
-Tested locally: by default the map and both tables show the 3 consented units and no other
-unit appears on any page; with `LIST_UNCONSENTED_UNITS=1` both tables list all 23, the map
-still shows 3, and no non-consented unit's site, region or locator appears (checked against the
-CSV); a consented unit's station page returns 200, a non-consented or nonexistent one 404; the
+Tested locally: the map and both tables list all 23 units, and every unit with a locator is
+drawn on the map; every unit's station page returns 200 and a nonexistent one 404; the
 second migration upgrades a database that already holds rows; `/healthz` 503 with the
 database stopped and 200 after it returns; a restart reloads without duplicating; a request
 with an unknown `Host` is refused (400, via Flask 3.1's `TRUSTED_HOSTS`).
@@ -101,10 +100,10 @@ with an unknown `Host` is refused (400, via Flask 3.1's `TRUSTED_HOSTS`).
   the state of any real server. The fix is `server_default`. Alembic's autogenerate doesn't
   warn about it; the trade study should ask whether Django's `makemigrations` does (it prompts
   for a one-off default).
-- **The consent rule shapes every page.** With 3 of 23 units consented, every public page is
-  nearly empty, which is correct (plan §8: "a sparse public map is correct behaviour"). But it
-  leaves R7.3's assignment table unable to do its job, showing every channel in use. Hence the
-  `LIST_UNCONSENTED_UNITS` switch, built and tested, and off until Dr. Frissell decides.
+- **The consent rule shaped every page, until it was decided.** With 3 of 23 units consented,
+  every public page was nearly empty, and R7.3's assignment table couldn't do its job, showing
+  every channel in use. Building the filtered version surfaced the question, and Dr. Frissell
+  decided it (above). Removing the filter took out more code than it added.
 - **Offsets are text in the CSV**, so sorting them as stored puts 135 before 15. The
   assignment table sorts numerically, in the view. The M1 registry should store them as
   numbers.

@@ -31,7 +31,6 @@ services:
       SITE_URL: ${SITE_URL:-http://localhost:8000}
       SECRET_KEY: ${SECRET_KEY:-dev-only-not-secret}
       DEBUG: ${DEBUG:-0}
-      LIST_UNCONSENTED_UNITS: ${LIST_UNCONSENTED_UNITS:-0}
       DATABASE_HOST: db
       DATABASE_NAME: ${DATABASE_NAME:-wsprsonde}
       DATABASE_USER: ${DATABASE_USER:-wsprsonde}

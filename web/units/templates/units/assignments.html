@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Frequency assignments{% endblock %}
+{% block main %}
+  <h1>Frequency assignments</h1>
+  <p class="muted">Offsets are in hertz above the bottom of each band's 200 Hz WSPR window. A
+     WSPRSonde transmits at the same offset on every band.
+     All {{ units|length }} unit{{ units|length|pluralize }} in the registry are listed.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Offset</th><th>Callsign</th><th>Mode</th><th>Site</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for u in units %}
+      <tr><td>{% if u.offset_assigned_hz %}{{ u.offset_assigned_hz }} Hz{% else %}none on record{% endif %}</td>
+          <td><a href="{% url 'station' u.station_id %}">{{ u.call }}</a></td>
+          <td>{{ u.mode }}</td><td>{{ u.site_label }}</td><td>{{ u.record_status }}</td></tr>
+    {% empty %}
+      <tr><td colspan="5">No assignments are listed yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% endblock %}

@@ -232,3 +232,19 @@ development.
   technical note's advisory status, a README line, and the telecon notes. Their tool and review
   status are not recorded here.
 - **Git Hash**: 7e65a2b (PR HamSCI/wsprsonde.hamsci.org#13)
+
+## [2026-12-08 19:29 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Commit the Django spike for the technology trade study, written in
+  AI-assisted sessions on 2026-12-01 (file times 13:28 to 23:03 EST) that were not logged at the
+  time, so that it can be deployed to the development server. The 2026-12-01 sessions' exact
+  model version is not recorded; this entry's tool line is the committing session's.
+- **Sections/Files Affected**: `compose.yaml`, `.env.example`, `.dockerignore`, `.gitattributes`,
+  `.gitignore` (`data/db/`), `SPIKE.md`, `web/` (Django 5.2 project: settings, URLs, the `units`
+  app with a flat model of the CSV, its loader, admin, public map, station and assignment pages,
+  login, logout and password change, `/healthz`; Dockerfile and entrypoint).
+- **Nature of Contribution**: Code generation and scaffolding (throwaway trade-study code, not
+  the application; see `SPIKE.md`).
+- **Human Review Status**: Partially reviewed. Matt Galligan tested it locally on 2026-12-01 as
+  recorded in `SPIKE.md` and approved the commit; the code has not been read line by line.
+- **Git Hash**: [after commit]

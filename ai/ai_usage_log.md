@@ -247,4 +247,4 @@ development.
   the application; see `SPIKE.md`).
 - **Human Review Status**: Partially reviewed. Matt Galligan tested it locally on 2026-12-01 as
   recorded in `SPIKE.md` and approved the commit; the code has not been read line by line.
-- **Git Hash**: [after commit]
+- **Git Hash**: 13dd162 (draft PR HamSCI/wsprsonde.hamsci.org#17)

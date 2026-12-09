@@ -254,4 +254,4 @@ development.
   added at Matt Galligan's request.
 - **Human Review Status**: Reviewed by Matt Galligan, who directed the design and approved the
   commit and the draft PR. Fact names wait on agreement 1 (registry format).
-- **Git Hash**: [after commit]
+- **Git Hash**: 0db3436 (draft PR HamSCI/wsprsonde.hamsci.org#16)

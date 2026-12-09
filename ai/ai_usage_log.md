@@ -232,3 +232,26 @@ development.
   technical note's advisory status, a README line, and the telecon notes. Their tool and review
   status are not recorded here.
 - **Git Hash**: 7e65a2b (PR HamSCI/wsprsonde.hamsci.org#13)
+
+## [2026-12-08 19:28 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Build the M2 importers for Gwyn Griffiths' (G3ZIL) `wsprsonde` table
+  (source B) and Paul Elliott's (WB6CXC) offset assignments (source C), with a disagreement
+  report against `data/wsprsonde_stations.csv`; run them once, locally, on the real sources as
+  of 2026-12-08.
+- **Sections/Files Affected**:
+  - `src/wsprsonde/importers.py` (new): claims format, importer B (reads a `psql --csv` export;
+    no database connection, no new dependency), importer C (reads callsign, mode and offset
+    only, and reports rows that look like an assignment but do not read as one), registry
+    claims via `stations.load()`, `compare()`, CSV report, command `wsprsonde-import-report`.
+  - `tests/test_importers.py` (new): 29 tests on synthetic `N0CALL` fixtures.
+  - `pyproject.toml`: the new command. `README.md`: "Where the sources disagree".
+- **Nature of Contribution**: Code generation and analysis. Claude read source B (one read-only
+  query to wd10, 179 rows) and the three allowlisted columns of source C as pasted by Matt
+  Galligan; neither source nor the report is committed. The real run found two faults in
+  source B that are reported, not corrected: a 12 m `freq` written in Hz (WW0WWV) and
+  superseded rows still open (ZD7GWM, N4RVE, WB6CXC). Reporting near-miss rows in source C was
+  added at Matt Galligan's request.
+- **Human Review Status**: Reviewed by Matt Galligan, who directed the design and approved the
+  commit and the draft PR. Fact names wait on agreement 1 (registry format).
+- **Git Hash**: [after commit]

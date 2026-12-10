@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}WSPRSonde network{% endblock %} (Django spike)</title>
+  <style>
+    :root { --fg: #1d2330; --muted: #5b6474; --line: #d8dce3; --bg: #fff; --accent: #1f5fa8;
+            --field: #fff; }
+    @media (prefers-color-scheme: dark) {
+      :root { --fg: #e6e9ef; --muted: #9aa3b2; --line: #343b48; --bg: #14181f; --accent: #7fb0ec;
+              --field: #1d222b; }
+    }
+    body { font-family: system-ui, sans-serif; margin: 0; color: var(--fg); background: var(--bg); }
+    header, main, footer { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
+    header { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline;
+             border-bottom: 1px solid var(--line); padding-top: .75rem; padding-bottom: .75rem; }
+    header strong { font-size: 1.1rem; }
+    header .account { margin-left: auto; }
+    header form { display: inline; }
+    a, .linklike { color: var(--accent); }
+    .linklike { background: none; border: 0; padding: 0; font: inherit; cursor: pointer;
+                text-decoration: underline; }
+    .muted, footer { color: var(--muted); font-size: .9rem; }
+    .banner { background: #fff3c4; color: #4a3b00; padding: .4rem 1rem; text-align: center;
+              font-size: .9rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: .35rem .6rem; border-bottom: 1px solid var(--line); text-align: left; }
+    footer { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: .75rem;
+             padding-bottom: 1rem; }
+    .table-wrap { overflow-x: auto; }
+    .narrow { max-width: 24rem; }
+    .narrow p { display: flex; flex-direction: column; gap: .25rem; }
+    input[type=text], input[type=password] { font: inherit; padding: .4rem; color: var(--fg);
+                                             background: var(--field); border: 1px solid var(--line); }
+    .errorlist { color: #b3261e; padding-left: 1rem; }
+    .helptext, .narrow ul:not(.errorlist) { color: var(--muted); font-size: .85rem; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="banner">Spike for the technology trade study. Not the WSPRSonde management system.</div>
+  <header>
+    <strong>HamSCI WSPRSonde network</strong>
+    <nav><a href="{% url 'network_map' %}">Map</a> ·
+         <a href="{% url 'assignments' %}">Frequency assignments</a></nav>
+    <span class="account">
+    {% if user.is_authenticated %}
+      Signed in as <strong>{{ user.get_username }}</strong> ·
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a> ·{% endif %}
+      <a href="{% url 'password_change' %}">Change password</a> ·
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+        <button type="submit" class="linklike">Log out</button></form>
+    {% else %}
+      <a href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in</a>
+    {% endif %}
+    </span>
+  </header>
+  <main>{% block main %}{% endblock %}</main>
+  <footer>
+    Data: <code>data/wsprsonde_stations.csv</code>, the project's reconciled station list.
+    WSPRSonde deployment funded by the U.S. National Science Foundation:
+    OPP-2332427, AGS-2432821, AGS-2432822, AGS-2432823, AGS-2432824.
+  </footer>
+</body>
+</html>

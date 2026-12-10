@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ unit.call }}{% endblock %}
+{% block main %}
+  <h1>{{ unit.call }} <span class="muted">· {{ unit.site_label }}</span></h1>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Region</th><td>{{ unit.region }}{% if unit.country %}, {{ unit.country }}{% endif %}</td></tr>
+    <tr><th>Locator</th><td>{{ unit.grid|default:"not recorded" }}
+        {% if unit.grid %}<span class="muted">({{ unit.grid|length }}-character)</span>{% endif %}</td></tr>
+    <tr><th>Hardware</th><td>{{ unit.hardware }}</td></tr>
+    <tr><th>GPS reference</th><td>{{ unit.gpsdo|default:"not recorded" }}</td></tr>
+    <tr><th>Antenna</th><td>{{ unit.antenna|default:"not recorded" }}</td></tr>
+    <tr><th>Mode</th><td>{{ unit.mode }}</td></tr>
+    <tr><th>Assigned offset</th><td>{% if unit.offset_assigned_hz %}{{ unit.offset_assigned_hz }} Hz
+        above the bottom of each band's 200 Hz window{% else %}none on record{% endif %}</td></tr>
+    <tr><th>In service since</th><td>{{ unit.date_in_service|default:"not recorded" }}</td></tr>
+    <tr><th>Registry status</th><td>{{ unit.record_status }}</td></tr>
+  </table>
+  </div>
+  <p class="muted">Registry record, not a measurement. On-air status and the measured offset come
+     from the monitor, which is not built yet.</p>
+  <p><a href="{% url 'network_map' %}">Back to the map</a></p>
+{% endblock %}

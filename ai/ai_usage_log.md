@@ -246,4 +246,4 @@ development.
   disputed units (DP0GVN, KD0EAG, KH2R, NI5F) were deliberately left unchanged.
 - **Human Review Status**: Reviewed by Matt Galligan, who chose which units to update and approved
   the commit.
-- **Git Hash**: [after commit]
+- **Git Hash**: c0d29dc (PR HamSCI/wsprsonde.hamsci.org#18)

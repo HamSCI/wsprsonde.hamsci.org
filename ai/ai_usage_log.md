@@ -232,3 +232,18 @@ development.
   technical note's advisory status, a README line, and the telecon notes. Their tool and review
   status are not recorded here.
 - **Git Hash**: 7e65a2b (PR HamSCI/wsprsonde.hamsci.org#13)
+
+## [2026-12-10 15:05 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Bring ZD7GWM and W8GPS up to date in the station list from the sources
+  received 2026-12-08 (G3ZIL's wsprsonde table and WB6CXC's assignment table), where those
+  sources agree, so the development server shows them.
+- **Sections/Files Affected**: `data/wsprsonde_stations.csv`: ZD7GWM (offset 100 -> 110, mode
+  WSPR -> FST4W, codes 1/2 -> 3/3, note rewritten with the change and the earlier record kept);
+  W8GPS (offset empty -> 60, note records the assignment and the unresolved N8ZM / NZ8M / N8UR
+  callsign question). W8GPS's grid left at EM79: EM79vx comes from one source.
+- **Nature of Contribution**: Data curation from the disagreement report of draft PR #16. The
+  disputed units (DP0GVN, KD0EAG, KH2R, NI5F) were deliberately left unchanged.
+- **Human Review Status**: Reviewed by Matt Galligan, who chose which units to update and approved
+  the commit.
+- **Git Hash**: [after commit]

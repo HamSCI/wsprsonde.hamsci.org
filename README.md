@@ -83,6 +83,28 @@ heard by too few WsprDaemon sites, and it stores whole hertz, so a value sourced
 settle a sub-hertz question however many receivers reported. Do not compare a `wspr.rx` reading
 against a `wsprdaemon.spots` one without allowing for that.
 
+## Where the sources disagree
+
+`wsprsonde.importers` (milestone M2) reads the other records of the network and lists, per
+callsign, where they disagree with each other and with `data/wsprsonde_stations.csv`. It resolves
+nothing: the report is a work list for the curator.
+
+```bash
+# Source B, Gwyn Griffiths' (G3ZIL) wsprsonde table: one read-only query, exported as CSV.
+# The password is WsprDaemon's public read-only one; set PGPASSWORD in your shell.
+psql -h wd10.wsprdaemon.org -p 5432 -U wdread -d tutorial --csv \
+    -c "SELECT * FROM wsprsonde ORDER BY tx_call, freq;" > wsprsonde.csv
+
+# Source C, Paul Elliott's (WB6CXC) offset assignments, saved as tab- or comma-separated text.
+PYTHONPATH=src python3 -m wsprsonde.importers --table wsprsonde.csv \
+    --assignments assignments.tsv --assignments-date 2026-12-08 --out disagreements.csv
+```
+
+Without `psql`, Docker will do: `docker run --rm -e PGPASSWORD postgres:16-alpine psql ...`.
+Keep the source files and the report out of the repository: whether the report may be committed,
+and where, is still an open question. The importers read only the columns they name, so Paul's
+note column, which holds names, is never read.
+
 ## Identifying a WSPRSonde in the spot record
 
 A constant frequency offset does **not** identify one — an ordinary WSJT-X station band-hopping

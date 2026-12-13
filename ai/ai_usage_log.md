@@ -232,3 +232,28 @@ development.
   technical note's advisory status, a README line, and the telecon notes. Their tool and review
   status are not recorded here.
 - **Git Hash**: 7e65a2b (PR HamSCI/wsprsonde.hamsci.org#13)
+
+## [2026-12-13 01:45 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Add a channel list recording, per unit and band, whether the channel is
+  enabled and the exact programmed transmit frequency (to 1 mHz), kept apart from the nominal
+  offset, after review feedback that both are needed and that a unit's bands may include 160 m
+  or 6 m or have some switched off.
+- **Sections/Files Affected**:
+  - `src/wsprsonde/channels.py` (new): loader and checks (station IDs, WSPR bands, window,
+    1 mHz resolution, nominal offset 0-200 Hz, one row per band, at most eight per unit),
+    `STANDARD_BANDS` and `band_plan()`.
+  - `tests/test_channels.py` (new): 13 tests on synthetic `N0CALL` fixtures, plus a check that
+    the committed list loads.
+  - `data/wsprsonde_channels.csv` (new): 47 channels for 8 units.
+  - `CLAUDE.md`: repository structure.
+- **Nature of Contribution**: Code generation and data curation. The rows are the output of
+  `wsprsonde-import-report --channels-out` (PR #16) on the 2026-12-08 sources, with three
+  hand edits reviewed by Matt Galligan: KD0EAG's rows left out (they are the replacement WS-8's
+  80 Hz configuration, while the station list records the BeaconBlaster still on air at
+  ~125 Hz); N4RVE's 6 m row dropped (only in a 2023 G3ZIL row duplicated under WB6CXC, and it
+  would give nine bands); WB6CXC's 160 m and 6 m frequencies assigned to WB6CXC-CM88mj-2, the
+  unit the station list says covers those bands.
+- **Human Review Status**: Partially reviewed. Matt Galligan reviewed the list and its pages
+  locally and approved the commit; the code has not been read line by line.
+- **Git Hash**: pending

@@ -76,3 +76,6 @@ CLAUDE.local.md
 # Facts extracted from these belong in data/ and docs/ with the personal data
 # stripped; the originals stay local. See "Data handling" in CLAUDE.md.
 reference/
+
+# PostgreSQL files under the default WSPRSONDE_DATA_DIR (compose.yaml)
+data/db/

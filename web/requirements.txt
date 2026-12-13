@@ -1,0 +1,5 @@
+# SPIKE (Django). Exact pins; Django is the 5.2 long-term-support series.
+Django==5.2.19
+psycopg[binary]==3.3.9
+gunicorn==27.0.1
+whitenoise==6.12.0

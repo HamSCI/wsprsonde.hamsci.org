@@ -277,4 +277,4 @@ development.
   (whole-hertz values in B), W3USR (two open row sets in B).
 - **Human Review Status**: Partially reviewed. Matt Galligan reviewed the result running locally
   and approved the commit; the code has not been read line by line.
-- **Git Hash**: pending
+- **Git Hash**: 56786cd (draft PR HamSCI/wsprsonde.hamsci.org#16)

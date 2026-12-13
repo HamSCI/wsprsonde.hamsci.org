@@ -306,4 +306,4 @@ development.
 - **Nature of Contribution**: Code generation (spike code, throwaway by design).
 - **Human Review Status**: Partially reviewed. Matt Galligan reviewed the pages running locally
   and approved the commit and the dev deploy; the code has not been read line by line.
-- **Git Hash**: pending
+- **Git Hash**: a946902 (draft PR HamSCI/wsprsonde.hamsci.org#17)

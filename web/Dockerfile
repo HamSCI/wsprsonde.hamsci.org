@@ -13,7 +13,7 @@ RUN pip install --no-cache-dir -r web/requirements.txt
 # The prototype is put on PYTHONPATH rather than installed, so stations.DEFAULT_STATIONS_CSV
 # (two directories above the package) resolves to /app/data/wsprsonde_stations.csv.
 COPY src ./src
-COPY data/wsprsonde_stations.csv data/wsprsonde_stations.csv
+COPY data/wsprsonde_stations.csv data/wsprsonde_channels.csv data/
 COPY web ./web
 
 RUN SECRET_KEY=build-only python web/manage.py collectstatic --noinput \

@@ -8,6 +8,8 @@ from django.db import connection
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 
+from wsprsonde import channels as CH
+
 from .models import Unit
 
 
@@ -31,8 +33,13 @@ def network_map(request):
 
 def station(request, station_id):
     """R7.2: one page per unit, linkable from the PSWS instrument pages."""
-    return render(request, "units/station.html",
-                  {"unit": get_object_or_404(Unit, station_id=station_id)})
+    unit = get_object_or_404(Unit, station_id=station_id)
+    chans = list(unit.channels.all())
+    return render(request, "units/station.html", {
+        "unit": unit,
+        "channels": chans,
+        "band_plan": CH.band_plan([c.band_mhz for c in chans if c.enabled]) if chans else "",
+    })
 
 
 def assignments(request):
@@ -41,8 +48,14 @@ def assignments(request):
         # Offsets are stored as text from the CSV; sort numerically, units with none last.
         return (0, int(u.offset_assigned_hz)) if u.offset_assigned_hz.isdigit() else (1, 0)
 
-    return render(request, "units/assignments.html",
-                  {"units": sorted(Unit.objects.all(), key=offset_key)})
+    units = sorted(Unit.objects.prefetch_related("channels"), key=offset_key)
+    for u in units:
+        enabled = [c for c in u.channels.all() if c.enabled]
+        if sorted(c.band_mhz for c in enabled) == list(CH.STANDARD_BANDS):
+            u.band_names = "80-10 m (standard)"
+        else:
+            u.band_names = ", ".join(c.band_name for c in enabled)
+    return render(request, "units/assignments.html", {"units": units})
 
 
 def healthz(request):

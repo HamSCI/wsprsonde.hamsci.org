@@ -256,4 +256,4 @@ development.
   unit the station list says covers those bands.
 - **Human Review Status**: Partially reviewed. Matt Galligan reviewed the list and its pages
   locally and approved the commit; the code has not been read line by line.
-- **Git Hash**: pending
+- **Git Hash**: 64967d9 (PR HamSCI/wsprsonde.hamsci.org#19)

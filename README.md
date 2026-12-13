@@ -100,6 +100,13 @@ PYTHONPATH=src python3 -m wsprsonde.importers --table wsprsonde.csv \
     --assignments assignments.tsv --assignments-date 2026-12-08 --out disagreements.csv
 ```
 
+Both sources also give each unit's programmed transmit frequency on each band, to 1 mHz: the exact
+frequency a Doppler measurement needs, which is close to but not exactly the nominal offset. The
+report compares them per band, and `--channels-out channels.csv` writes the ones every source
+agrees on as candidate rows for `data/wsprsonde_channels.csv`, keyed by station ID, and lists on
+stderr what it left out (sources that differ, a frequency two units could own, more than eight
+bands on one unit). The candidates are reviewed by hand before they go into the channel list.
+
 Without `psql`, Docker will do: `docker run --rm -e PGPASSWORD postgres:16-alpine psql ...`.
 Keep the source files and the report out of the repository: whether the report may be committed,
 and where, is still an open question. The importers read only the columns they name, so Paul's

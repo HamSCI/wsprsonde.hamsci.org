@@ -255,3 +255,26 @@ development.
 - **Human Review Status**: Reviewed by Matt Galligan, who directed the design and approved the
   commit and the draft PR. Fact names wait on agreement 1 (registry format).
 - **Git Hash**: 0db3436 (draft PR HamSCI/wsprsonde.hamsci.org#16)
+
+## [2026-12-13 01:45 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Read each unit's programmed transmit frequency per band from sources B and
+  C, compare them per band, and generate candidate rows for a channel list, following review
+  feedback that the exact per-band transmit frequency (needed for Doppler work) must be recorded
+  apart from the nominal offset (needed for coordination), and that a unit's bands are not fixed
+  to 80-10 m.
+- **Sections/Files Affected**:
+  - `src/wsprsonde/importers.py`: `tx_frequency_hz` claims, with a `band`, from both importers
+    (importer C now reads Paul Elliott's frequency lines, taking the band from each frequency);
+    per-band comparison at 2 mHz, within a 4 Hz channel; a `band` column in the report;
+    `channel_candidates()` and `--channels-out`.
+  - `tests/test_importers.py`: 14 new tests on synthetic `N0CALL` fixtures; report header updated.
+  - `README.md`: the transmit-frequency comparison and `--channels-out`.
+- **Nature of Contribution**: Code generation and analysis. Claude ran the importers locally on
+  the 2026-12-08 sources (B as exported; C with the note column removed before saving); the
+  sources and the report are not committed. Disagreements found and left for the curator:
+  KH2R (35.000 against 35.976 Hz), WB6CXC 80-10 m (135 against 136.95 Hz), TI4JWC and WW0WWV
+  (whole-hertz values in B), W3USR (two open row sets in B).
+- **Human Review Status**: Partially reviewed. Matt Galligan reviewed the result running locally
+  and approved the commit; the code has not been read line by line.
+- **Git Hash**: pending

@@ -123,6 +123,13 @@ def test_table_frequency_in_the_wrong_unit_is_a_problem_not_a_guess(tmp_path):
     assert "14097050.00" in problem.values["B"][0]
 
 
+def test_table_gives_the_transmit_frequency_per_band(files):
+    claims = IM.read_wsprsonde_table(files["table.csv"])
+    freqs = [(c.band, c.value) for c in claims
+             if c.match_key == "N0CALL" and c.fact == "tx_frequency_hz"]
+    assert freqs == [("14", "14097035.935"), ("7", "7040036.000")]
+
+
 def test_table_missing_column_is_an_error(tmp_path):
     bad = tmp_path / "bad.csv"
     bad.write_text("tx_call,freq\nN0CALL,14.0970\n")
@@ -189,6 +196,35 @@ def test_assignment_problems_reach_the_report(files, tmp_path):
     assert not [d for d in report if d.match_key == "N0CALL/4" and d.kind == "missing"]
 
 
+def test_assignments_frequency_line_gives_one_claim_per_band(files):
+    """The band comes from the frequency itself; values are kept to 1 mHz."""
+    claims = IM.read_assignments(files["assignments.tsv"], "2026-12-08")
+    freqs = [(c.band, c.value, c.source_ref) for c in claims
+             if c.match_key == "N0CALL" and c.fact == "tx_frequency_hz"]
+    assert freqs == [("3", "3570035.976", "line 4"), ("7", "7040036.000", "line 4")]
+
+
+def test_assignments_frequency_line_skips_blank_rows_and_ignores_columns(tmp_path):
+    """Paul's real layout: a blank row between, the first band in the first column, 6 m."""
+    path = tmp_path / "a.tsv"
+    path.write_text("N0CALL\tFST4W-120\t1435\t\n\n"
+                    "1,838,035.000000\t50,294,434.290000\t\n")
+    claims = [c for c in IM.read_assignments(path) if c.fact == "tx_frequency_hz"]
+    assert [(c.match_key, c.band) for c in claims] == [("N0CALL", "1"), ("N0CALL", "50")]
+
+
+@pytest.mark.parametrize("text, expect", [
+    ("\t3,570,035.975610\t\n", "no assignment row above"),
+    ("N0CALL\tWSPR\t1450\t\n\t9,000,000.000000\t\n", "not in a WSPR window"),
+    ("N0CALL\tWSPR\t1450\t\n1530\t\n\t3,570,050.000000\t\n", "no assignment row above"),
+])
+def test_assignments_stray_frequency_lines_are_problems(tmp_path, text, expect):
+    path = tmp_path / "a.tsv"
+    path.write_text(text)
+    problems = [c for c in IM.read_assignments(path) if c.fact == "problem"]
+    assert len(problems) == 1 and expect in problems[0].value
+
+
 def test_assignments_comma_separated(tmp_path):
     path = tmp_path / "a.csv"
     path.write_text("call,mode,offset\nN0CALL,WSPR,1450\n")
@@ -252,7 +288,7 @@ def test_report_csv_has_a_column_per_source(files):
         files["assignments.tsv"])
     IM.write_report(IM.compare(claims, AS_OF), ["registry", "C"], out)
     header = out.getvalue().splitlines()[0]
-    assert header == "callsign,fact,kind,registry,C,registry_refs,C_refs"
+    assert header == "callsign,fact,band,kind,registry,C,registry_refs,C_refs"
 
 
 def test_main_writes_the_report(files, tmp_path, capsys):
@@ -260,5 +296,92 @@ def test_main_writes_the_report(files, tmp_path, capsys):
     IM.main(["--stations", str(files["stations.csv"]), "--table", str(files["table.csv"]),
              "--assignments", str(files["assignments.tsv"]), "--as-of", "2026-12-08",
              "--out", str(out)])
-    assert out.read_text().startswith("callsign,fact,kind,registry,B,C,")
+    assert out.read_text().startswith("callsign,fact,band,kind,registry,B,C,")
     assert "disagreement(s) across registry, B, C" in capsys.readouterr().err
+
+
+# ---- transmit frequencies and channels -------------------------------------
+
+
+def _claims(files, table_text=TABLE, tmp_path=None):
+    table = files["table.csv"]
+    if table_text is not TABLE:
+        table = tmp_path / "t.csv"
+        table.write_text(table_text)
+    return (IM.registry_claims(files["stations.csv"]) + IM.read_wsprsonde_table(table, "2026-12-08")
+            + IM.read_assignments(files["assignments.tsv"], "2026-12-08"))
+
+
+def test_same_channel_different_frequency_is_reported_per_band(files, tmp_path):
+    claims = _claims(files, TABLE.replace("7.040036000", "7.040035900"), tmp_path)
+    (d,) = [d for d in IM.compare(claims, AS_OF) if d.fact == "tx_frequency_hz"]
+    assert (d.match_key, d.band, d.kind) == ("N0CALL", "7", "differ")
+    assert d.values["B"] == ["7040035.900"] and d.values["C"] == ["7040036.000"]
+
+
+def test_frequencies_agreeing_to_the_millihertz_are_not_reported(files):
+    assert not [d for d in IM.compare(_claims(files), AS_OF) if d.fact == "tx_frequency_hz"]
+
+
+def test_a_different_offset_is_not_reported_again_per_band(files, tmp_path):
+    """60 Hz against 36 Hz is the offset disagreement, already reported once."""
+    claims = _claims(files, TABLE.replace("7.040036000", "7.040060000"), tmp_path)
+    assert not [d for d in IM.compare(claims, AS_OF) if d.fact == "tx_frequency_hz"]
+
+
+def _units(files):
+    from wsprsonde import stations
+    return stations.load(files["stations.csv"])
+
+
+def test_channels_from_agreeing_and_single_sources(files):
+    rows, issues = IM.channel_candidates(_claims(files), _units(files), AS_OF)
+    mine = {r["band_mhz"]: r for r in rows if r["station_id"] == "N0CALL-FN20aa"}
+    assert sorted(mine, key=int) == ["3", "7", "14"]
+    assert mine["7"]["sources"] == ("G3ZIL wsprsonde table 2026-12-08; "
+                                    "WB6CXC assignment table 2026-12-08")
+    assert mine["3"]["tx_frequency_hz"] == "3570035.976"
+    assert mine["14"]["sources"].startswith("G3ZIL")
+    assert all(r["enabled"] == "yes" and r["nominal_offset_hz"] == "" for r in rows)
+
+
+def test_channels_leave_out_disagreements_and_unknown_callsigns(files, tmp_path):
+    text = (TABLE.replace("7.040036000", "7.040035900")
+            + "N0CALL/9,FN20,3,14.097090000,GPSDO,20,2026-01-01 00:00:00,2099-01-01 00:00:00,3\n")
+    rows, issues = IM.channel_candidates(_claims(files, text, tmp_path), _units(files), AS_OF)
+    assert not [r for r in rows if r["station_id"] == "N0CALL-FN20aa" and r["band_mhz"] == "7"]
+    assert any("N0CALL-FN20aa 7 MHz: sources differ" in i for i in issues)
+    # N0CALL/9 is in the table only: no unit, so no rows and one line saying so.
+    assert ("N0CALL/9: 1 frequency (B) and no current registry unit with this callsign"
+            in issues)
+
+
+def test_channels_never_guess_between_two_units_on_one_call(files, tmp_path):
+    stations_csv = tmp_path / "s.csv"
+    stations_csv.write_text(STATIONS + STATIONS.splitlines()[1].replace(
+        "N0CALL-FN20aa,N0CALL-FN20aa", "N0CALL-FN20aa-2,N0CALL-FN20aa") + "\n")
+    from wsprsonde import stations
+    rows, issues = IM.channel_candidates(_claims(files), stations.load(stations_csv), AS_OF)
+    assert not [r for r in rows if r["station_id"].startswith("N0CALL-FN20aa")]
+    assert any("fits N0CALL-FN20aa, N0CALL-FN20aa-2: assign it by hand" in i for i in issues)
+
+
+def test_channels_flag_more_bands_than_a_ws8_has(files, tmp_path):
+    text = TABLE + "".join(
+        f"N0CALL,FN20,3,{(base + 36) / 1e6:.9f},GPSDO,0,2026-01-01 00:00:00,"
+        "2099-01-01 00:00:00,3\n"
+        for band, base in IM.BAND_BASE_HZ.items() if band not in (3, 7, 14))
+    rows, issues = IM.channel_candidates(_claims(files, text, tmp_path), _units(files), AS_OF)
+    assert len([r for r in rows if r["station_id"] == "N0CALL-FN20aa"]) == 11
+    assert any("N0CALL-FN20aa: 11 bands, more than" in i for i in issues)
+
+
+def test_main_writes_channel_candidates(files, tmp_path, capsys):
+    out = tmp_path / "channels.csv"
+    IM.main(["--stations", str(files["stations.csv"]), "--table", str(files["table.csv"]),
+             "--assignments", str(files["assignments.tsv"]), "--as-of", "2026-12-08",
+             "--out", str(tmp_path / "r.csv"), "--channels-out", str(out)])
+    lines = out.read_text().splitlines()
+    assert lines[0] == ",".join(IM.CHANNEL_COLUMNS)
+    assert any(line.startswith("N0CALL-FN20aa,7,yes,7040036.000,,") for line in lines)
+    assert "channel row(s)" in capsys.readouterr().err

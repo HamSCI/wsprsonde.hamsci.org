@@ -29,8 +29,9 @@ Sources, lettered as in the M2 walkthrough:
     read 2026-12-08, 179 rows).
 
 ``C`` -- Paul Elliott's (WB6CXC) offset assignments
-    A table of callsign, mode and offset, with Paul's per-band transmit
-    frequencies on the line below each unit and a free-text note beside it.
+    A table of callsign, mode and offset, with the unit's programmed transmit
+    frequency on each band on the line below it (Hz, to 1 uHz, the columns not
+    aligned with the band header) and a free-text note beside it.
     Paul quotes the offset with 1400 Hz added (his 1450 is this package's 50;
     see :data:`wsprdaemon.BAND_BASE_HZ`) and the mode as ``WSPR`` or
     ``FST4W-120``. The importer reads tab- or comma-separated text.
@@ -61,6 +62,7 @@ import csv
 import datetime as dt
 import io
 import re
+from decimal import Decimal, InvalidOperation
 import sys
 from collections import defaultdict
 from dataclasses import dataclass
@@ -72,7 +74,7 @@ from .wsprdaemon import BAND_BASE_HZ, MODE_BY_WD_MODE
 #: Facts :func:`compare` checks. Other facts (``clock``) are carried in the
 #: claims for the curator but not compared, because the sources name them in
 #: different vocabularies (``GPSDO`` against ``Bodnar-mini``).
-COMPARED_FACTS = ("offset_hz", "mode", "locator")
+COMPARED_FACTS = ("offset_hz", "mode", "locator", "tx_frequency_hz")
 
 #: Two offsets closer than this, in Hz, are the same offset. WSPRSonde
 #: synthesizers cannot hit every frequency exactly, so a unit assigned 50 Hz
@@ -80,6 +82,25 @@ COMPARED_FACTS = ("offset_hz", "mode", "locator")
 #: but one whole hertz is a real disagreement: KH2R's assigned 36 against the
 #: 35 in Gwyn's table is the open KH2R question (see :mod:`wsprdaemon`).
 OFFSET_SAME_HZ = 0.5
+
+#: Two transmit frequencies closer than this, in Hz, are the same frequency.
+#: A WS-8 is programmed to a known frequency on each band, close to but not
+#: exactly its nominal offset, and that exact frequency is what a Doppler
+#: measurement needs. Gwyn's table records it to 1 mHz and Paul's to 1 uHz, so
+#: anything beyond rounding to the millihertz is a real difference.
+TX_FREQUENCY_SAME_HZ = 0.002
+
+#: A transmit frequency belongs to a unit's channel when its offset is within
+#: this many Hz of the unit's nominal offset. Wide enough for a WS-8's per-band
+#: error (0.7 Hz on 6 m is the most seen) and for two sources that disagree by
+#: a couple of hertz on one channel (WB6CXC's 40 m: 2.05 Hz), which must be
+#: reported, not split into two channels; under half the 10 Hz spacing of the
+#: offset grid, so one callsign's two channels never merge. (Units 1 Hz apart,
+#: KH2R and DP0GVN, have different callsigns, and matching is per callsign.)
+CHANNEL_MATCH_HZ = 4.0
+
+#: A WS-8 has eight transmit channels, one band each.
+MAX_CHANNELS = 8
 
 #: Paul Elliott quotes offsets as the audio frequency above the dial, 1400 to
 #: 1600 Hz. This package's offsets are Hz above the bottom of that window.
@@ -117,10 +138,11 @@ class Claim:
     source_ref: str       #: where in the source: a row number, a station_id
     source_date: str      #: when the source was read or last revised
     match_key: str        #: the callsign the source identifies the unit by
-    fact: str             #: ``offset_hz``, ``mode``, ``locator``, ``clock``
+    fact: str             #: ``offset_hz``, ``mode``, ``locator``, ``clock``, ``tx_frequency_hz``
     value: str            #: in this package's units and names, never a source code
     valid_from: str = ""  #: ISO date or date-time, when the source has one
     valid_to: str = ""    #: empty when open
+    band: str = ""        #: integer MHz, for per-band facts; empty otherwise
 
     def current(self, as_of: dt.datetime) -> bool:
         """Whether the claim is in force at ``as_of`` (no interval means yes)."""
@@ -140,6 +162,15 @@ def _offset_text(offset_hz: float) -> str:
     ('36', '35.976')
     """
     return f"{offset_hz:.3f}".rstrip("0").rstrip(".")
+
+
+def _frequency_text(freq_hz: Decimal) -> str:
+    """A transmit frequency in Hz to 1 mHz, the precision R2.1 asks for.
+
+    >>> _frequency_text(Decimal("14097049.918699")), _frequency_text(Decimal("3570015"))
+    ('14097049.919', '3570015.000')
+    """
+    return str(freq_hz.quantize(Decimal("0.001")))
 
 
 def offset_from_frequency(freq_hz: float) -> tuple[int, float] | None:
@@ -181,8 +212,9 @@ TABLE_COLUMNS = ("tx_call", "tx_grid", "mode", "freq", "clock", "time_start", "t
 def read_wsprsonde_table(path: Path | str, source_date: str | None = None) -> list[Claim]:
     """Claims from a ``psql --csv`` export of Gwyn Griffiths' ``wsprsonde`` table.
 
-    Each row gives an ``offset_hz`` (with the band in ``source_ref``), a
-    ``mode``, a ``locator`` and a ``clock``, all valid over the row's interval.
+    Each row gives an ``offset_hz`` (with the band in ``source_ref``), the
+    band's ``tx_frequency_hz``, a ``mode``, a ``locator`` and a ``clock``, all
+    valid over the row's interval.
     A row whose ``freq`` is not a frequency in MHz inside a WSPR window gives a
     ``problem`` claim instead of an offset, for :func:`compare` to report.
     ``source_date`` defaults to the file's modification date, which is when it
@@ -214,7 +246,9 @@ def read_wsprsonde_table(path: Path | str, source_date: str | None = None) -> li
                           valid_from=row["time_start"], valid_to=valid_to)
             ref = f"row {line}"
 
-            found = offset_from_frequency(float(row["freq"]) * 1_000_000)
+            freq_hz = _decimal(row["freq"])
+            freq_hz = freq_hz * 1_000_000 if freq_hz is not None else None
+            found = offset_from_frequency(float(freq_hz)) if freq_hz is not None else None
             if found is None:
                 # Not guessed at: 24926049.92 (Hz written where MHz belongs) is
                 # in the table as read on 2026-12-08, and correcting it is the
@@ -226,6 +260,8 @@ def read_wsprsonde_table(path: Path | str, source_date: str | None = None) -> li
                 band, offset = found
                 claims.append(Claim(source_ref=f"{ref}, {band} MHz", fact="offset_hz",
                                     value=_offset_text(offset), **common))
+                claims.append(Claim(source_ref=f"{ref}, {band} MHz", fact="tx_frequency_hz",
+                                    value=_frequency_text(freq_hz), band=str(band), **common))
 
             code = int(row["mode"])
             mode = MODE_BY_WD_MODE.get(code, f"unknown WsprDaemon mode {code}")
@@ -250,8 +286,15 @@ def read_assignments(path: Path | str, source_date: str | None = None) -> list[C
     and an offset from 1400 to 1600 Hz. **Only those first three fields are
     read**; the fourth holds names.
 
-    Any other row is skipped. Headers, blank rows, empty offset slots (a bare
-    ``1530``) and the per-band frequency lines are skipped silently. A row that
+    A row whose every field is empty or a frequency in Hz is the frequency line
+    of the assignment above it, and gives one ``tx_frequency_hz`` claim per
+    band. The band is taken from each frequency, not from the column it sits
+    in: Paul's columns do not line up with his band header, and a unit on
+    160 m or 6 m moves the rest along. A frequency outside every WSPR window,
+    or a frequency line with no assignment above it, is a ``problem``.
+
+    Any other row is skipped. Headers, blank rows and empty offset slots (a
+    bare ``1530``) are skipped silently. A row that
     looks like an attempted assignment but does not read as one gives a
     ``problem`` claim instead, which :func:`compare` reports, so a typo in the
     table cannot drop a unit unnoticed. See :func:`_assignment_problem` for what
@@ -266,9 +309,30 @@ def read_assignments(path: Path | str, source_date: str | None = None) -> list[C
     text = path.read_text(encoding="utf-8-sig")
     dialect = csv.excel_tab if "\t" in text else csv.excel
     claims: list[Claim] = []
+    above = ""  # the callsign of the last assignment row, for its frequency line
     for line, fields in enumerate(csv.reader(io.StringIO(text), dialect), start=1):
+        frequencies = _frequency_line(fields)
+        if frequencies:
+            common = dict(source="C", source_ref=f"line {line}", source_date=source_date,
+                          match_key=above)
+            if not above:
+                claims.append(Claim(fact="problem", value="frequency line with no "
+                                    "assignment row above it", **common))
+                continue
+            for freq_hz in frequencies:
+                found = offset_from_frequency(float(freq_hz))
+                if found is None:
+                    claims.append(Claim(fact="problem", value=f"frequency {freq_hz} Hz is "
+                                        "not in a WSPR window", **common))
+                else:
+                    claims.append(Claim(fact="tx_frequency_hz", value=_frequency_text(freq_hz),
+                                        band=str(found[0]), **common))
+            above = ""  # one frequency line per assignment
+            continue
         call, mode_text, offset_text = ([f.strip() for f in fields[:3]] + ["", "", ""])[:3]
         call = call.upper()
+        if any(f.strip() for f in fields):
+            above = ""  # a frequency line belongs only to the row directly above
         common = dict(source="C", source_ref=f"line {line}", source_date=source_date,
                       match_key=call)
         problem = _assignment_problem(call, mode_text, offset_text)
@@ -282,7 +346,33 @@ def read_assignments(path: Path | str, source_date: str | None = None) -> list[C
         claims.append(Claim(fact="offset_hz",
                             value=_offset_text(audio_hz - AUDIO_WINDOW_LOW_HZ), **common))
         claims.append(Claim(fact="mode", value=mode, **common))
+        above = call
     return claims
+
+
+def _frequency_line(fields: list[str]) -> list[Decimal]:
+    """The frequencies on a per-band frequency line; empty if ``fields`` is not one.
+
+    A frequency line has at least one field and every non-empty field is a
+    number of 1 MHz or more (an offset slot like ``1530`` is not).
+
+    >>> _frequency_line(["", "3,570,035.975610", "7,040,036.000000", ""])
+    [Decimal('3570035.975610'), Decimal('7040036.000000')]
+    >>> _frequency_line(["1530", "", ""]), _frequency_line(["N0CALL", "WSPR", "1450"])
+    ([], [])
+    """
+    values = [_decimal(f) for f in fields if f.strip()]
+    if not values or any(v is None or not v.is_finite() or v < 1_000_000 for v in values):
+        return []
+    return values
+
+
+def _decimal(text: str) -> Decimal | None:
+    """``text`` as an exact decimal, allowing thousands separators; ``None`` if not one."""
+    try:
+        return Decimal(text.strip().replace(",", ""))
+    except InvalidOperation:
+        return None
 
 
 def _number(text: str) -> float | None:
@@ -381,12 +471,14 @@ class Disagreement:
     kind: str
     values: dict[str, list[str]]  #: source -> its distinct current values
     refs: dict[str, list[str]]    #: source -> where in the source
+    band: str = ""                #: integer MHz, for ``tx_frequency_hz``
 
 
 def _same(fact: str, a: str, b: str) -> bool:
     """Whether two values of one fact agree.
 
-    Offsets agree within :data:`OFFSET_SAME_HZ`. Locators agree when one is a
+    Offsets agree within :data:`OFFSET_SAME_HZ` and transmit frequencies
+    within :data:`TX_FREQUENCY_SAME_HZ`. Locators agree when one is a
     coarser form of the other (``CN88`` and ``CN88ln``), since sources differ in
     the precision they record, not only in the place.
 
@@ -394,9 +486,15 @@ def _same(fact: str, a: str, b: str) -> bool:
     (True, False)
     >>> _same("locator", "CN88", "cn88ln"), _same("locator", "CN88", "CM88")
     (True, False)
+    >>> _same("tx_frequency_hz", "7040109.951", "7040109.952")
+    True
+    >>> _same("tx_frequency_hz", "7040015.000", "7040014.927")
+    False
     """
     if fact == "offset_hz":
         return abs(float(a) - float(b)) < OFFSET_SAME_HZ
+    if fact == "tx_frequency_hz":
+        return abs(Decimal(a) - Decimal(b)) <= Decimal(str(TX_FREQUENCY_SAME_HZ))
     if fact == "locator":
         a, b = a.upper(), b.upper()
         return a.startswith(b) or b.startswith(a)
@@ -444,6 +542,9 @@ def compare(claims: list[Claim], as_of: dt.datetime | None = None) -> list[Disag
                 {s: sorted({c.source_ref for c in key_claims if c.source == s})
                  for s in sources}))
         for fact in COMPARED_FACTS:
+            if fact == "tx_frequency_hz":
+                report += _frequency_disagreements(key, key_claims, sources)
+                continue
             fact_claims = [c for c in key_claims if c.fact == fact]
             values = {s: _distinct(fact, [c.value for c in fact_claims if c.source == s])
                       for s in sources}
@@ -459,15 +560,157 @@ def compare(claims: list[Claim], as_of: dt.datetime | None = None) -> list[Disag
     return report
 
 
+def _frequency_disagreements(key: str, claims: list[Claim],
+                             sources: list[str]) -> list[Disagreement]:
+    """Per band, transmit frequencies that are the same channel but not the same frequency.
+
+    Two frequencies are the same channel when they are within
+    :data:`CHANNEL_MATCH_HZ`. Frequencies further apart are different offsets,
+    which the ``offset_hz`` comparison already reports once per callsign, so
+    they are not reported again for every band. What is left is the case that
+    matters for Doppler work: the sources agree on the offset and disagree on
+    the exact frequency the unit transmits.
+    """
+    out: list[Disagreement] = []
+    by_band: dict[str, list[Claim]] = defaultdict(list)
+    for claim in claims:
+        if claim.fact == "tx_frequency_hz":
+            by_band[claim.band].append(claim)
+    for band in sorted(by_band, key=int):
+        band_claims = sorted(by_band[band], key=lambda c: Decimal(c.value))
+        # Split into channels: runs of frequencies each within CHANNEL_MATCH_HZ of the first.
+        groups: list[list[Claim]] = []
+        for claim in band_claims:
+            if groups and (Decimal(claim.value) - Decimal(groups[-1][0].value)
+                           <= Decimal(str(CHANNEL_MATCH_HZ))):
+                groups[-1].append(claim)
+            else:
+                groups.append([claim])
+        for group in groups:
+            if len(_distinct("tx_frequency_hz", [c.value for c in group])) < 2:
+                continue
+            values = {s: _distinct("tx_frequency_hz", [c.value for c in group if c.source == s])
+                      for s in sources}
+            refs = {s: [c.source_ref for c in group if c.source == s] for s in sources}
+            out.append(Disagreement(key, "tx_frequency_hz", "differ", values, refs, band=band))
+    return out
+
+
 def write_report(report: list[Disagreement], sources: list[str], out) -> None:
     """The report as CSV: one row per disagreement, one value column per source."""
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(["callsign", "fact", "kind", *sources,
+    writer.writerow(["callsign", "fact", "band", "kind", *sources,
                      *(f"{s}_refs" for s in sources)])
     for d in report:
-        writer.writerow([d.match_key, d.fact, d.kind,
+        writer.writerow([d.match_key, d.fact, d.band, d.kind,
                          *("; ".join(d.values.get(s, [])) for s in sources),
                          *("; ".join(d.refs.get(s, [])) for s in sources)])
+
+
+# --------------------------------------------------------------------------
+# Channels: each unit's programmed transmit frequency on each band
+# --------------------------------------------------------------------------
+
+#: How the channel list names each source, in its ``sources`` column.
+SOURCE_NAMES = {"B": "G3ZIL wsprsonde table", "C": "WB6CXC assignment table"}
+
+#: Columns of ``data/wsprsonde_channels.csv``.
+CHANNEL_COLUMNS = ("station_id", "band_mhz", "enabled", "tx_frequency_hz", "nominal_offset_hz",
+                   "sources")
+
+
+def channel_candidates(claims: list[Claim], units: list[ST.Station],
+                       as_of: dt.datetime | None = None) -> tuple[list[dict], list[str]]:
+    """Rows for the channel list, from the sources' transmit frequencies, and what was left out.
+
+    A source's frequency is a candidate for a unit's channel on that band when
+    the callsign is the unit's and the frequency's offset is within
+    :data:`CHANNEL_MATCH_HZ` of the unit's assigned offset. That is evidence,
+    not a guess, but it is all the matching there is: a source row under
+    another callsign (a unit that changed call) is not matched.
+
+    A channel becomes a row when every source that states it gives the same
+    frequency (:data:`TX_FREQUENCY_SAME_HZ`); one source alone is enough, and
+    the ``sources`` column says which. Everything else goes in the second list,
+    for the curator, and is not written:
+
+    * sources that disagree on a channel's frequency;
+    * a frequency that fits more than one unit (two units on one callsign and
+      offset, such as a site's 80-10 m and 160/6 m units);
+    * a unit with more than :data:`MAX_CHANNELS` bands, which a WS-8 cannot
+      have, so one of the rows is stale;
+    * frequencies under a unit's callsign at another offset, and callsigns
+      with no current unit, counted per callsign.
+
+    ``enabled`` is ``yes`` on every row: the sources list what units transmit.
+    ``nominal_offset_hz`` is left empty, meaning the unit's assigned offset.
+    """
+    as_of = as_of or dt.datetime.now()
+    current_units = [u for u in units if u.offset_assigned_hz and not (
+        u.date_out_service and _parse_time(u.date_out_service) <= as_of)]
+    by_call: dict[str, list[ST.Station]] = defaultdict(list)
+    for unit in current_units:
+        by_call[unit.call.upper()].append(unit)
+
+    found: dict[tuple[str, str], list[Claim]] = defaultdict(list)
+    unmatched: dict[str, list[Claim]] = defaultdict(list)
+    issues: list[str] = []
+    for claim in claims:
+        if claim.fact != "tx_frequency_hz" or claim.source not in SOURCE_NAMES:
+            continue
+        if not claim.current(as_of):
+            continue
+        offset = float(Decimal(claim.value) - BAND_BASE_HZ[int(claim.band)])
+        fits = [u for u in by_call.get(claim.match_key, [])
+                if abs(offset - float(u.offset_assigned_hz)) <= CHANNEL_MATCH_HZ]
+        if len(fits) == 1:
+            found[(fits[0].station_id, claim.band)].append(claim)
+        elif fits:
+            issues.append(f"{claim.match_key} {claim.band} MHz {claim.value} Hz "
+                          f"({claim.source}, {claim.source_ref}) fits "
+                          f"{', '.join(u.station_id for u in fits)}: assign it by hand")
+        else:
+            unmatched[claim.match_key].append(claim)
+
+    rows: list[dict] = []
+    for (station_id, band), band_claims in sorted(found.items(),
+                                                  key=lambda kv: (kv[0][0], int(kv[0][1]))):
+        values = _distinct("tx_frequency_hz", [c.value for c in band_claims])
+        if len(values) > 1:
+            stated = "; ".join(f"{c.source} {c.value}" for c in band_claims)
+            issues.append(f"{station_id} {band} MHz: sources differ ({stated}): left out")
+            continue
+        stated_by = sorted({(c.source, c.source_date) for c in band_claims})
+        rows.append({
+            "station_id": station_id, "band_mhz": band, "enabled": "yes",
+            "tx_frequency_hz": values[0], "nominal_offset_hz": "",
+            "sources": "; ".join(f"{SOURCE_NAMES[s]} {d}" for s, d in stated_by),
+        })
+
+    per_unit: dict[str, int] = defaultdict(int)
+    for row in rows:
+        per_unit[row["station_id"]] += 1
+    for station_id, count in sorted(per_unit.items()):
+        if count > MAX_CHANNELS:
+            issues.append(f"{station_id}: {count} bands, more than a WS-8's {MAX_CHANNELS} "
+                          "channels; remove the stale row by hand")
+    for call, call_claims in sorted(unmatched.items()):
+        sources = ", ".join(sorted({c.source for c in call_claims}))
+        count = f"{len(call_claims)} frequenc{'y' if len(call_claims) == 1 else 'ies'}"
+        if call in by_call:
+            issues.append(f"{call}: {count} ({sources}) at an offset other than the assigned "
+                          "one: not used")
+        else:
+            issues.append(f"{call}: {count} ({sources}) and no current registry unit with "
+                          "this callsign")
+    return rows, issues
+
+
+def write_channels(rows: list[dict], out) -> None:
+    """The channel rows as CSV, in :data:`CHANNEL_COLUMNS` order."""
+    writer = csv.DictWriter(out, CHANNEL_COLUMNS, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -486,6 +729,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--as-of", type=_parse_time, default=None,
                         help="compare the claims in force at this date (default: now)")
     parser.add_argument("--out", type=Path, default=None, help="write here (default: stdout)")
+    parser.add_argument("--channels-out", type=Path, default=None,
+                        help="also write candidate rows for data/wsprsonde_channels.csv here, "
+                             "and list on stderr what was left out")
     args = parser.parse_args(argv)
 
     claims = registry_claims(args.stations)
@@ -502,6 +748,15 @@ def main(argv: list[str] | None = None) -> int:
     else:
         write_report(report, sources, sys.stdout)
     print(f"{len(report)} disagreement(s) across {', '.join(sources)}", file=sys.stderr)
+
+    if args.channels_out:
+        units = ST.load(args.stations) if args.stations else ST.load()
+        rows, issues = channel_candidates(claims, units, args.as_of)
+        with args.channels_out.open("w", newline="", encoding="utf-8") as handle:
+            write_channels(rows, handle)
+        print(f"{len(rows)} channel row(s) to {args.channels_out}; left out:", file=sys.stderr)
+        for issue in issues:
+            print(f"  {issue}", file=sys.stderr)
     return 0
 
 

@@ -61,11 +61,13 @@ wsprsonde.hamsci.org/
 ├── .github/ISSUE_TEMPLATE/             ← requirement comment, open question, bug, feature, question
 ├── ai/ai_usage_log.md                  ← mandatory AI session log
 ├── data/
-│   └── wsprsonde_stations.csv          ← the curated registry (hand-maintained)
+│   ├── wsprsonde_stations.csv          ← the curated registry (hand-maintained)
+│   └── wsprsonde_channels.csv          ← per-unit, per-band transmit frequencies (curated)
 ├── src/wsprsonde/
 │   ├── maidenhead.py                   ← locator ↔ coordinate conversion
 │   ├── wsprdaemon.py                   ← read-only WsprDaemon ClickHouse client
 │   ├── stations.py                     ← registry loading; administrative ∪ observed join
+│   ├── channels.py                     ← channel list loading and checks
 │   └── build_locations.py              ← CLI: builds products/
 ├── products/                           ← generated; do not hand-edit
 │   ├── wsprsonde_locations.csv         ←   the deliverable consumed by polar-psws

@@ -1,0 +1,48 @@
+station_id,band_mhz,enabled,tx_frequency_hz,nominal_offset_hz,sources
+DP0GVN-IB59ui,3,yes,3570036.951,,WB6CXC assignment table 2026-12-08
+DP0GVN-IB59ui,7,yes,7040036.976,,WB6CXC assignment table 2026-12-08
+DP0GVN-IB59ui,10,yes,10140136.911,,WB6CXC assignment table 2026-12-08
+DP0GVN-IB59ui,14,yes,14097036.911,,WB6CXC assignment table 2026-12-08
+DP0GVN-IB59ui,18,yes,18106036.829,,WB6CXC assignment table 2026-12-08
+DP0GVN-IB59ui,21,yes,21096036.829,,WB6CXC assignment table 2026-12-08
+DP0GVN-IB59ui,24,yes,24926036.820,,WB6CXC assignment table 2026-12-08
+DP0GVN-IB59ui,28,yes,28126036.585,,WB6CXC assignment table 2026-12-08
+N4RVE-CN88ln,3,yes,3570100.000,,WB6CXC assignment table 2026-12-08
+N4RVE-CN88ln,7,yes,7040100.000,,WB6CXC assignment table 2026-12-08
+N4RVE-CN88ln,10,yes,10140200.000,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+N4RVE-CN88ln,14,yes,14097100.000,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+N4RVE-CN88ln,18,yes,18106100.000,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+N4RVE-CN88ln,21,yes,21096100.000,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+N4RVE-CN88ln,24,yes,24926099.747,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+N4RVE-CN88ln,28,yes,28126100.000,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+TI4JWC-EK70wb,3,yes,3570015.000,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+TI4JWC-EK70wb,18,yes,18106014.878,,WB6CXC assignment table 2026-12-08
+TI4JWC-EK70wb,24,yes,24926014.869,,WB6CXC assignment table 2026-12-08
+VU24JD-PENDING,3,yes,3570070.000,,WB6CXC assignment table 2026-12-08
+VU24JD-PENDING,7,yes,7040069.951,,WB6CXC assignment table 2026-12-08
+VU24JD-PENDING,10,yes,10140169.919,,WB6CXC assignment table 2026-12-08
+VU24JD-PENDING,14,yes,14097069.919,,WB6CXC assignment table 2026-12-08
+VU24JD-PENDING,18,yes,18106070.000,,WB6CXC assignment table 2026-12-08
+VU24JD-PENDING,21,yes,21096070.000,,WB6CXC assignment table 2026-12-08
+VU24JD-PENDING,24,yes,24926069.747,,WB6CXC assignment table 2026-12-08
+VU24JD-PENDING,28,yes,28126069.756,,WB6CXC assignment table 2026-12-08
+W8GPS-EM79,3,yes,3570060.000,,G3ZIL wsprsonde table 2026-12-08
+W8GPS-EM79,7,yes,7040060.000,,G3ZIL wsprsonde table 2026-12-08
+W8GPS-EM79,10,yes,10140160.000,,G3ZIL wsprsonde table 2026-12-08
+W8GPS-EM79,14,yes,14097060.000,,G3ZIL wsprsonde table 2026-12-08
+W8GPS-EM79,18,yes,18106060.000,,G3ZIL wsprsonde table 2026-12-08
+W8GPS-EM79,21,yes,21096060.000,,G3ZIL wsprsonde table 2026-12-08
+W8GPS-EM79,24,yes,24926059.869,,G3ZIL wsprsonde table 2026-12-08
+W8GPS-EM79,28,yes,28126060.000,,G3ZIL wsprsonde table 2026-12-08
+WB6CXC-CM88mj-2,1,yes,1838134.983,,G3ZIL wsprsonde table 2026-12-08
+WB6CXC-CM88mj-2,50,yes,50294534.290,,G3ZIL wsprsonde table 2026-12-08
+WW0WWV-DN70lq,18,yes,18106050.000,,WB6CXC assignment table 2026-12-08
+WW0WWV-DN70lq,24,yes,24926049.991,,WB6CXC assignment table 2026-12-08
+ZD7GWM-IH74db,3,yes,3570110.000,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+ZD7GWM-IH74db,7,yes,7040109.951,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+ZD7GWM-IH74db,10,yes,10140209.919,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+ZD7GWM-IH74db,14,yes,14097109.919,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+ZD7GWM-IH74db,18,yes,18106110.000,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+ZD7GWM-IH74db,21,yes,21096110.000,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+ZD7GWM-IH74db,24,yes,24926109.991,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08
+ZD7GWM-IH74db,28,yes,28126109.756,,G3ZIL wsprsonde table 2026-12-08; WB6CXC assignment table 2026-12-08

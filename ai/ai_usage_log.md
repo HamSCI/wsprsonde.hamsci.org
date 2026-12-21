@@ -232,3 +232,49 @@ development.
   technical note's advisory status, a README line, and the telecon notes. Their tool and review
   status are not recorded here.
 - **Git Hash**: 7e65a2b (PR HamSCI/wsprsonde.hamsci.org#13)
+
+## [2026-12-08 19:28 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Build the M2 importers for Gwyn Griffiths' (G3ZIL) `wsprsonde` table
+  (source B) and Paul Elliott's (WB6CXC) offset assignments (source C), with a disagreement
+  report against `data/wsprsonde_stations.csv`; run them once, locally, on the real sources as
+  of 2026-12-08.
+- **Sections/Files Affected**:
+  - `src/wsprsonde/importers.py` (new): claims format, importer B (reads a `psql --csv` export;
+    no database connection, no new dependency), importer C (reads callsign, mode and offset
+    only, and reports rows that look like an assignment but do not read as one), registry
+    claims via `stations.load()`, `compare()`, CSV report, command `wsprsonde-import-report`.
+  - `tests/test_importers.py` (new): 29 tests on synthetic `N0CALL` fixtures.
+  - `pyproject.toml`: the new command. `README.md`: "Where the sources disagree".
+- **Nature of Contribution**: Code generation and analysis. Claude read source B (one read-only
+  query to wd10, 179 rows) and the three allowlisted columns of source C as pasted by Matt
+  Galligan; neither source nor the report is committed. The real run found two faults in
+  source B that are reported, not corrected: a 12 m `freq` written in Hz (WW0WWV) and
+  superseded rows still open (ZD7GWM, N4RVE, WB6CXC). Reporting near-miss rows in source C was
+  added at Matt Galligan's request.
+- **Human Review Status**: Reviewed by Matt Galligan, who directed the design and approved the
+  commit and the draft PR. Fact names wait on agreement 1 (registry format).
+- **Git Hash**: 0db3436 (draft PR HamSCI/wsprsonde.hamsci.org#16)
+
+## [2026-12-13 01:45 EST]
+- **Tool**: Claude (Anthropic), claude-opus-5-5
+- **Session Purpose**: Read each unit's programmed transmit frequency per band from sources B and
+  C, compare them per band, and generate candidate rows for a channel list, following review
+  feedback that the exact per-band transmit frequency (needed for Doppler work) must be recorded
+  apart from the nominal offset (needed for coordination), and that a unit's bands are not fixed
+  to 80-10 m.
+- **Sections/Files Affected**:
+  - `src/wsprsonde/importers.py`: `tx_frequency_hz` claims, with a `band`, from both importers
+    (importer C now reads Paul Elliott's frequency lines, taking the band from each frequency);
+    per-band comparison at 2 mHz, within a 4 Hz channel; a `band` column in the report;
+    `channel_candidates()` and `--channels-out`.
+  - `tests/test_importers.py`: 14 new tests on synthetic `N0CALL` fixtures; report header updated.
+  - `README.md`: the transmit-frequency comparison and `--channels-out`.
+- **Nature of Contribution**: Code generation and analysis. Claude ran the importers locally on
+  the 2026-12-08 sources (B as exported; C with the note column removed before saving); the
+  sources and the report are not committed. Disagreements found and left for the curator:
+  KH2R (35.000 against 35.976 Hz), WB6CXC 80-10 m (135 against 136.95 Hz), TI4JWC and WW0WWV
+  (whole-hertz values in B), W3USR (two open row sets in B).
+- **Human Review Status**: Partially reviewed. Matt Galligan reviewed the result running locally
+  and approved the commit; the code has not been read line by line.
+- **Git Hash**: 56786cd (draft PR HamSCI/wsprsonde.hamsci.org#16)

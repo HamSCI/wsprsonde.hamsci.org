@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ unit.call }}{% endblock %}
+{% block main %}
+  <h1>{{ unit.call }} <span class="muted">· {{ unit.site_label }}</span></h1>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Region</th><td>{{ unit.region }}{% if unit.country %}, {{ unit.country }}{% endif %}</td></tr>
+    <tr><th>Locator</th><td>{{ unit.grid|default:"not recorded" }}
+        {% if unit.grid %}<span class="muted">({{ unit.grid|length }}-character)</span>{% endif %}</td></tr>
+    <tr><th>Hardware</th><td>{{ unit.hardware }}</td></tr>
+    <tr><th>GPS reference</th><td>{{ unit.gpsdo|default:"not recorded" }}</td></tr>
+    <tr><th>Antenna</th><td>{{ unit.antenna|default:"not recorded" }}</td></tr>
+    <tr><th>Mode</th><td>{{ unit.mode }}</td></tr>
+    <tr><th>Assigned offset</th><td>{% if unit.offset_assigned_hz %}{{ unit.offset_assigned_hz }} Hz
+        above the bottom of each band's 200 Hz window{% else %}none on record{% endif %}</td></tr>
+    <tr><th>In service since</th><td>{{ unit.date_in_service|default:"not recorded" }}</td></tr>
+    <tr><th>Registry status</th><td>{{ unit.record_status }}</td></tr>
+  </table>
+  </div>
+  <h2>Transmit channels</h2>
+  {% if channels %}
+  <p class="muted">Bands: {{ band_plan }}. The nominal offset is what frequency coordination uses;
+     the transmit frequency is what the unit is programmed to send on that band, to 1 mHz, and is
+     the one to use for Doppler measurements. The difference is how close the synthesizer gets.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Band</th><th>Transmit frequency (Hz)</th><th>Offset (Hz)</th>
+      <th>Nominal (Hz)</th><th>Difference (mHz)</th><th>Enabled</th><th>Source</th></tr></thead>
+    <tbody>
+    {% for c in channels %}
+      <tr><td>{{ c.band_name }}</td><td class="num">{{ c.tx_frequency_display }}</td>
+          <td class="num">{{ c.offset_hz }}</td>
+          <td class="num">{{ c.nominal_hz|default_if_none:"none" }}{% if c.nominal_offset_hz is not None %} <span class="muted">(this band only)</span>{% endif %}</td>
+          <td class="num">{% if c.deviation_mhz is not None %}{% if c.deviation_mhz > 0 %}+{% endif %}{{ c.deviation_mhz }}{% endif %}</td>
+          <td>{{ c.enabled|yesno:"yes,off" }}</td><td class="muted">{{ c.sources }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p>No transmit frequencies on record for this unit, either because no source lists them or
+     because the sources disagree and a curator has not settled them yet.</p>
+  {% endif %}
+  <p class="muted">Registry record, not a measurement. On-air status and the measured offset come
+     from the monitor, which is not built yet.</p>
+  <p><a href="{% url 'network_map' %}">Back to the map</a></p>
+{% endblock %}

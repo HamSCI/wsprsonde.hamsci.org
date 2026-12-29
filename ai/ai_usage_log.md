@@ -324,4 +324,4 @@ development.
 - **Human Review Status**: Pending review. Run locally (migration applied; checks exercised on
   unsaved units with made-up coordinates; public pages verified to show no coordinates); Matt
   Galligan asked for it to be pushed but has not reviewed the code line by line.
-- **Git Hash**: [fill in after committing]
+- **Git Hash**: 36ba30c (draft PR HamSCI/wsprsonde.hamsci.org#17)

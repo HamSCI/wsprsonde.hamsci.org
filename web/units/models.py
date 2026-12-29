@@ -33,11 +33,56 @@ class Unit(models.Model):
     record_status = models.CharField(max_length=32)
     ok_to_list_public = models.CharField(max_length=64)
 
+    # The unit's own GPS position, which WS-8 firmware will append to its CSV status string in
+    # decimal degrees (WB6CXC). At 4 or more decimals this identifies a house, so it is
+    # curator-only: entered in the admin, never loaded from or written to the public CSV, and
+    # never shown on a public page or in the feed, which keep using ``grid``.
+    exact_lat = models.DecimalField(
+        "exact latitude", max_digits=8, decimal_places=6, null=True, blank=True,
+        help_text="Curator only, never published. Decimal degrees, north positive.")
+    exact_lon = models.DecimalField(
+        "exact longitude", max_digits=9, decimal_places=6, null=True, blank=True,
+        help_text="Curator only, never published. Decimal degrees, east positive.")
+
     class Meta:
         ordering = ["call", "station_id"]
 
     def __str__(self):
         return f"{self.call} ({self.station_id})"
+
+    @property
+    def has_exact_position(self):
+        return self.exact_lat is not None and self.exact_lon is not None
+
+    @property
+    def exact_locator(self):
+        """The 6-character locator the exact position falls in, or None."""
+        if not self.has_exact_position:
+            return None
+        return maidenhead.from_latlon(float(self.exact_lat), float(self.exact_lon), 6)
+
+    @property
+    def exact_agrees_with_grid(self):
+        """Whether the exact position lies inside the registry's locator, or None if unknown.
+
+        Compared at the registry locator's own precision, so a 4-character ``FN21`` agrees with
+        any point in FN21. A disagreement is the KH2R case of R1.5: the locator on record is
+        not where the unit is.
+        """
+        if not self.has_exact_position or not maidenhead.is_valid(self.grid):
+            return None
+        precision = maidenhead.precision_of(self.grid)
+        here = maidenhead.from_latlon(float(self.exact_lat), float(self.exact_lon), precision)
+        return here.upper() == maidenhead.normalise(self.grid).upper()
+
+    def clean(self):
+        """Both coordinates or neither, each within range."""
+        if (self.exact_lat is None) != (self.exact_lon is None):
+            raise ValidationError("Give both the exact latitude and longitude, or neither.")
+        if self.exact_lat is not None and not -90 <= self.exact_lat <= 90:
+            raise ValidationError({"exact_lat": "Latitude must be between -90 and 90."})
+        if self.exact_lon is not None and not -180 <= self.exact_lon <= 180:
+            raise ValidationError({"exact_lon": "Longitude must be between -180 and 180."})
 
     @property
     def cell(self):
